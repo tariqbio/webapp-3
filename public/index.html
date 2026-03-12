@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExpenseShare</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════
+   DESIGN TOKENS — Light & Dark
+═══════════════════════════════════════════════════ */
+:root {
+  --font: 'Plus Jakarta Sans', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+
+  /* Light */
+  --bg:        #f0f2f8;
+  --bg2:       #e4e8f2;
+  --surface:   #ffffff;
+  --surface2:  #f5f7fc;
+  --glass:     rgba(255,255,255,0.7);
+  --border:    rgba(0,0,0,0.08);
+  --border2:   rgba(0,0,0,0.05);
+  --text:      #0d1117;
+  --text2:     #3d4451;
+  --muted:     #6b7280;
+  --faint:     #9ca3af;
+  --shadow:    0 1px 4px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.04);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+
+  --blue:     #2563eb; --blue-dim:   #eff6ff; --blue-glow:  rgba(37,99,235,.15);
+  --green:    #059669; --green-dim:  #ecfdf5; --green-glow: rgba(5,150,105,.15);
+  --red:      #dc2626; --red-dim:    #fef2f2; --red-glow:   rgba(220,38,38,.15);
+  --amber:    #d97706; --amber-dim:  #fffbeb; --amber-glow: rgba(217,119,6,.15);
+  --purple:   #7c3aed; --purple-dim: #f5f3ff; --purple-glow:rgba(124,58,237,.15);
+
+  --grad-primary: linear-gradient(135deg, #2563eb, #7c3aed);
+  --grad-green:   linear-gradient(135deg, #059669, #10b981);
+  --grad-red:     linear-gradient(135deg, #dc2626, #ef4444);
+}
+
+[data-theme="dark"] {
+  --bg:        #090c14;
+  --bg2:       #0d1120;
+  --surface:   #121827;
+  --surface2:  #1a2236;
+  --glass:     rgba(18,24,39,0.85);
+  --border:    rgba(255,255,255,0.07);
+  --border2:   rgba(255,255,255,0.04);
+  --text:      #eef0f8;
+  --text2:     #a8b2cc;
+  --muted:     #6b7a99;
+  --faint:     #3d4d6a;
+  --shadow:    0 1px 4px rgba(0,0,0,.4), 0 4px 24px rgba(0,0,0,.3);
+  --shadow-lg: 0 12px 48px rgba(0,0,0,.5);
+
+  --blue:     #60a5fa; --blue-dim:   rgba(37,99,235,.18);  --blue-glow:  rgba(96,165,250,.12);
+  --green:    #34d399; --green-dim:  rgba(5,150,105,.18);  --green-glow: rgba(52,211,153,.12);
+  --red:      #f87171; --red-dim:    rgba(220,38,38,.18);  --red-glow:   rgba(248,113,113,.12);
+  --amber:    #fbbf24; --amber-dim:  rgba(217,119,6,.18);  --amber-glow: rgba(251,191,36,.12);
+  --purple:   #a78bfa; --purple-dim: rgba(124,58,237,.18); --purple-glow:rgba(167,139,250,.12);
+
+  --grad-primary: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  --grad-green:   linear-gradient(135deg, #10b981, #34d399);
+  --grad-red:     linear-gradient(135deg, #ef4444, #f87171);
+}
+
+/* ═══════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════ */
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  transition: background .3s, color .3s;
+}
+button { font-family: var(--font); cursor: pointer; border: none; outline: none; }
+input, select, textarea { font-family: var(--font); font-size: 14px; outline: none; }
+
+/* Dark bg mesh pattern */
+[data-theme="dark"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(37,99,235,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(124,58,237,0.05) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+[data-theme="dark"] #auth-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 20%, rgba(37,99,235,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 85% 75%, rgba(124,58,237,0.10) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════════ */
+#auth-screen {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.auth-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-brand {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.auth-brand .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+.auth-brand .logo-icon {
+  width: 40px; height: 40px;
+  background: var(--grad-primary);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 4px 16px rgba(37,99,235,.3);
+}
+.auth-brand p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px 28px;
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(20px);
+}
+[data-theme="dark"] .auth-card {
+  background: rgba(18,24,39,0.92);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg2);
+  border-radius: 10px;
+  padding: 3px;
+  margin-bottom: 24px;
+}
+.auth-tab {
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  transition: all .2s;
+}
+.auth-tab.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+/* Steps */
+.auth-step { display: none; }
+.auth-step.active { display: block; }
+
+.step-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.step-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+/* Fields */
+.field { margin-bottom: 14px; }
+.field label {
+  display: block; font-size: 12px; font-weight: 600;
+  color: var(--muted); margin-bottom: 7px; letter-spacing: .3px;
+  text-transform: uppercase;
+}
+.field input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface2);
+  transition: border-color .2s, box-shadow .2s;
+}
+.field input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-glow);
+  background: var(--surface);
+}
+.field input::placeholder { color: var(--faint); }
+
+/* OTP field */
+.otp-input {
+  width: 100%;
+  padding: 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-size: 28px !important;
+  font-weight: 700;
+  font-family: var(--mono) !important;
+  letter-spacing: 10px;
+  text-align: center;
+  color: var(--blue) !important;
+  background: var(--surface2);
+  transition: all .2s;
+}
+.otp-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-glow);
+  background: var(--surface);
+}
+
+/* Buttons */
+.btn-primary {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--grad-primary);
+  margin-top: 4px;
+  box-shadow: 0 4px 14px rgba(37,99,235,.3);
+  transition: opacity .2s, transform .1s;
+}
+.btn-primary:hover { opacity: .92; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+.auth-err {
+  font-size: 12px; color: var(--red);
+  background: var(--red-dim);
+  border: 1px solid var(--red-glow);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 10px;
+  display: none;
+}
+.auth-err.show { display: block; }
+
+.auth-link {
+  background: none; border: none;
+  color: var(--blue); font-size: 13px; font-weight: 600;
+  text-decoration: underline; cursor: pointer;
+}
+.auth-footer {
+  text-align: center; font-size: 13px; color: var(--muted); margin-top: 16px;
+}
+
+/* theme toggle on auth */
+.theme-toggle-floating {
+  position: fixed; top: 16px; right: 16px; z-index: 100;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 8px 14px;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: all .2s;
+}
+.theme-toggle-floating:hover { color: var(--text); }
+
+/* ═══════════════════════════════════════════════════
+   JOIN PAGE (invite link landing)
+═══════════════════════════════════════════════════ */
+#join-screen {
+  display: none;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.join-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 36px 32px;
+  width: 100%; max-width: 400px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+.join-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  background: var(--blue-dim);
+  color: var(--blue);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.join-group-name { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+.join-meta { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+.join-code-display {
+  font-family: var(--mono);
+  font-size: 22px; font-weight: 700;
+  letter-spacing: 6px;
+  color: var(--blue);
+  background: var(--blue-dim);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 20px;
+}
+
+/* ═══════════════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════════════ */
+#app { display: none; min-height: 100vh; position: relative; z-index: 1; }
+
+/* ── NAV ───────────────────────────────── */
+.nav {
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+[data-theme="dark"] .nav {
+  background: rgba(9,12,20,0.85);
+}
+.nav-brand {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 16px; font-weight: 800; letter-spacing: -.4px;
+}
+.nav-logo-icon {
+  width: 32px; height: 32px;
+  background: var(--grad-primary);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  box-shadow: 0 2px 10px rgba(37,99,235,.3);
+}
+.nav-tabs { display: flex; gap: 2px; }
+.nav-tab {
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  transition: all .15s;
+}
+.nav-tab:hover { color: var(--text); background: var(--surface2); }
+.nav-tab.active {
+  color: var(--blue);
+  background: var(--blue-dim);
+}
+.nav-right { display: flex; align-items: center; gap: 10px; }
+
+/* Theme toggle */
+.theme-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+}
+.theme-btn:hover { background: var(--blue-dim); }
+
+/* User menu */
+.user-menu { position: relative; }
+.user-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px 6px 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  cursor: pointer;
+  transition: all .15s;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.user-btn:hover { border-color: var(--blue); background: var(--blue-dim); }
+.user-avatar {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--grad-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+}
+.dropdown {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  min-width: 200px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  display: none; z-index: 500;
+  animation: dropIn .15s ease;
+}
+@keyframes dropIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+.dropdown.open { display: block; }
+.dd-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2);
+  cursor: pointer;
+  transition: background .12s;
+}
+.dd-item:hover { background: var(--surface2); color: var(--text); }
+.dd-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ── CONTEXT BAR (solo / group switcher) ── */
+.ctx-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+[data-theme="dark"] .ctx-bar { background: rgba(18,24,39,0.6); }
+.ctx-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.ctx-chip:hover { border-color: var(--blue); color: var(--blue); }
+.ctx-chip.active {
+  background: var(--grad-primary);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(37,99,235,.25);
+}
+.ctx-chip .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .7;
+}
+.ctx-chip-add {
+  border-style: dashed;
+  font-size: 12px;
+}
+
+/* ── PAGE ───────────────────────────────── */
+.page { max-width: 1100px; margin: 0 auto; padding: 24px 24px 80px; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── SECTION LABEL ───────────────────────── */
+.sl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--faint);
+  margin: 24px 0 12px;
+}
+.sl:first-child { margin-top: 0; }
+
+/* ── GRID ────────────────────────────────── */
+.row { display: grid; gap: 14px; margin-bottom: 14px; }
+.c2  { grid-template-columns: 1fr 1fr; }
+.c3  { grid-template-columns: 1fr 1fr 1fr; }
+.c4  { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.c2-1{ grid-template-columns: 2fr 1fr; }
+.c1-2{ grid-template-columns: 1fr 2fr; }
+
+/* ── CARD ────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+  transition: border-color .2s;
+}
+.card:hover { border-color: rgba(96,165,250,.2); }
+[data-theme="dark"] .card { background: rgba(18,24,39,0.85); }
+.card-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.card-desc  { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+
+/* ── KPI ─────────────────────────────────── */
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s, border-color .2s;
+}
+.kpi:hover { transform: translateY(-2px); }
+[data-theme="dark"] .kpi { background: rgba(18,24,39,0.85); }
+.kpi-glow {
+  position: absolute; top: 0; right: 0;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  filter: blur(30px);
+  opacity: 0.15;
+  pointer-events: none;
+}
+.kpi-lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 8px; }
+.kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-family: var(--mono); }
+.kpi-sub { font-size: 11px; color: var(--faint); margin-top: 6px; }
+.kpi-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 20px;
+  margin-top: 8px;
+}
+.p-green  { background: var(--green-dim); color: var(--green); }
+.p-red    { background: var(--red-dim);   color: var(--red); }
+.p-blue   { background: var(--blue-dim);  color: var(--blue); }
+.p-amber  { background: var(--amber-dim); color: var(--amber); }
+.p-purple { background: var(--purple-dim);color: var(--purple); }
+.p-gray   { background: var(--surface2);  color: var(--muted); }
+
+/* ── COLOURS ─────────────────────────────── */
+.c-green  { color: var(--green); } .c-red    { color: var(--red); }
+.c-blue   { color: var(--blue);  } .c-amber  { color: var(--amber); }
+.c-purple { color: var(--purple);} .c-muted  { color: var(--muted); }
+
+/* ── BADGE ────────────────────────────────── */
+.badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.b-green  { background: var(--green-dim);  color: var(--green); }
+.b-red    { background: var(--red-dim);    color: var(--red); }
+.b-blue   { background: var(--blue-dim);   color: var(--blue); }
+.b-amber  { background: var(--amber-dim);  color: var(--amber); }
+.b-purple { background: var(--purple-dim); color: var(--purple); }
+.b-gray   { background: var(--surface2);   color: var(--muted); }
+
+/* ── TABLE ────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; }
+th {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .8px; color: var(--faint);
+  padding: 0 12px 10px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+td { font-size: 13px; color: var(--text2); padding: 10px 12px; border-bottom: 1px solid var(--border2); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.amt-i { color: var(--green); font-weight: 600; font-family: var(--mono); }
+.amt-e { color: var(--red);   font-weight: 500; font-family: var(--mono); }
+
+/* ── BARS ─────────────────────────────────── */
+.bar-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.bar-lbl  { font-size: 13px; color: var(--text2); min-width: 110px; }
+.bar-track { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.bar-fill  { height: 100%; border-radius: 3px; transition: width 1.2s cubic-bezier(.25,.46,.45,.94); }
+.bar-val   { font-size: 12px; font-weight: 600; min-width: 65px; text-align: right; font-family: var(--mono); }
+
+/* ── PERSON SPLIT BAR ─────────────────────── */
+.split-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.split-lbl { font-size: 12px; color: var(--text2); min-width: 90px; }
+.split-bar { flex: 1; height: 10px; background: var(--surface2); border-radius: 5px; overflow: hidden; display: flex; }
+.split-val { font-size: 11px; min-width: 100px; text-align: right; color: var(--muted); }
+
+/* ── VERDICT ──────────────────────────────── */
+.verdict {
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text2);
+}
+.verdict:last-child { margin-bottom: 0; }
+.v-ico   { font-size: 17px; flex-shrink: 0; margin-top: 2px; }
+.v-title { font-weight: 700; font-size: 13px; margin-bottom: 2px; color: var(--text); }
+.v-red    { background: var(--red-dim);    border: 1px solid var(--red-glow); }
+.v-green  { background: var(--green-dim);  border: 1px solid var(--green-glow); }
+.v-amber  { background: var(--amber-dim);  border: 1px solid var(--amber-glow); }
+.v-blue   { background: var(--blue-dim);   border: 1px solid var(--blue-glow); }
+.v-purple { background: var(--purple-dim); border: 1px solid var(--purple-glow); }
+
+/* ── FORM ─────────────────────────────────── */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fg { display: flex; flex-direction: column; gap: 7px; }
+.fg.full { grid-column: span 2; }
+.fg > label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.fi, .fs {
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface2);
+  width: 100%;
+  transition: all .2s;
+}
+.fi:focus, .fs:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-glow);
+  background: var(--surface);
+}
+.fi::placeholder { color: var(--faint); }
+.fs {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+}
+[data-theme="dark"] .fs {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7a99' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.type-btn {
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  transition: all .15s;
+}
+.type-btn.active.expense { background: var(--red-dim);   border-color: var(--red);   color: var(--red); }
+.type-btn.active.income  { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+.btn-submit {
+  padding: 12px 28px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--grad-primary);
+  box-shadow: 0 4px 14px rgba(37,99,235,.25);
+  transition: opacity .15s, transform .1s;
+}
+.btn-submit:hover  { opacity: .9; transform: translateY(-1px); }
+.btn-submit:active { transform: translateY(0); }
+
+/* ── MONTH BAR ───────────────────────────── */
+.mbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.mbar select {
+  padding: 8px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-sm {
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text2);
+  transition: all .15s;
+}
+.btn-sm:hover { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); }
+.ts { font-size: 11px; color: var(--faint); margin-left: auto; }
+
+/* ── DELETE BTN ──────────────────────────── */
+.btn-del {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  background: transparent;
+  color: var(--faint);
+  border: 1px solid var(--border2);
+  transition: all .15s;
+}
+.btn-del:hover { background: var(--red-dim); color: var(--red); border-color: var(--red-glow); }
+
+/* ── LOADER / EMPTY ──────────────────────── */
+.loader { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; padding: 28px 0; }
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+.empty .ei { font-size: 40px; margin-bottom: 12px; }
+.empty p   { font-size: 13px; margin-bottom: 16px; }
+
+/* ── TOAST ───────────────────────────────── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 13px; font-weight: 600;
+  color: #fff;
+  box-shadow: var(--shadow-lg);
+  z-index: 9999;
+  transform: translateY(80px);
+  transition: transform .3s cubic-bezier(.25,.46,.45,.94);
+  pointer-events: none;
+}
+.toast.show  { transform: translateY(0); }
+.toast.ok    { background: linear-gradient(135deg,#059669,#10b981); }
+.toast.fail  { background: linear-gradient(135deg,#dc2626,#ef4444); }
+.toast.info  { background: linear-gradient(135deg,#2563eb,#7c3aed); }
+
+/* ── MODAL ───────────────────────────────── */
+.modal-bg {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.5);
+  backdrop-filter: blur(6px);
+  z-index: 400;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px;
+  width: 100%; max-width: 460px;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn .2s ease;
+}
+[data-theme="dark"] .modal { background: #131d30; }
+@keyframes modalIn { from { opacity:0; transform:scale(.96) translateY(8px); } to { opacity:1; transform:none; } }
+.modal h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.modal p  { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+.btn-cancel {
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text2);
+  transition: all .15s;
+}
+.btn-cancel:hover { background: var(--surface2); }
+
+/* Invite code display */
+.invite-display {
+  background: var(--blue-dim);
+  border: 2px dashed var(--blue);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+  margin: 14px 0;
+  cursor: pointer;
+  transition: all .2s;
+}
+.invite-display:hover { background: var(--blue-glow); }
+.invite-code-text {
+  font-family: var(--mono);
+  font-size: 28px; font-weight: 800;
+  letter-spacing: 8px;
+  color: var(--blue);
+}
+.invite-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.invite-link-box {
+  display: flex; gap: 8px; align-items: center;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 12px; color: var(--muted);
+  font-family: var(--mono);
+  word-break: break-all;
+}
+.btn-copy {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px; font-weight: 600;
+  background: var(--blue-dim);
+  color: var(--blue);
+  border: 1px solid var(--blue);
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.btn-copy:hover { background: var(--blue); color: #fff; }
+
+/* Email invite input */
+.email-invite-row { display: flex; gap: 8px; margin-top: 12px; }
+.email-invite-row .fi { flex: 1; }
+
+/* Member list */
+.member-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border2);
+}
+.member-row:last-child { border-bottom: none; }
+.m-av {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--grad-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.m-name { font-size: 13px; font-weight: 600; }
+.m-role { font-size: 11px; color: var(--muted); }
+
+/* ── HERO EMPTY ──────────────────────────── */
+.hero-empty {
+  text-align: center;
+  padding: 60px 20px;
+  max-width: 400px;
+  margin: 0 auto;
+}
+.hero-empty .hi { font-size: 52px; margin-bottom: 16px; }
+.hero-empty h2  { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+.hero-empty p   { font-size: 14px; color: var(--muted); margin-bottom: 28px; line-height: 1.7; }
+.hero-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn-hero  {
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 13px; font-weight: 700;
+  transition: all .15s;
+}
+.btn-hero.p {
+  background: var(--grad-primary);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(37,99,235,.25);
+}
+.btn-hero.s {
+  background: var(--surface);
+  color: var(--text2);
+  border: 1.5px solid var(--border);
+}
+.btn-hero:hover { transform: translateY(-2px); }
+
+/* ── RESPONSIVE ──────────────────────────── */
+@media(max-width:700px) {
+  .c2,.c3,.c4,.c2-1,.c1-2 { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .fg.full  { grid-column: span 1; }
+  .nav-tabs { display: none; }
+  .mob-bar  { display: flex !important; }
+}
+.mob-bar {
+  display: none;
+  gap: 2px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.mob-bar .nav-tab { flex: 1; text-align: center; font-size: 12px; padding: 6px 4px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ THEME TOGGLE (auth page) ══════════ -->
+<button class="theme-toggle-floating" onclick="toggleTheme()" id="float-theme">
+  <span id="float-icon">☀️</span> <span id="float-lbl">Light</span>
+</button>
+
+<!-- ══════════ AUTH ══════════ -->
+<div id="auth-screen">
+  <div class="auth-wrap">
+    <div class="auth-brand">
+      <div class="logo">
+        <div class="logo-icon">💰</div>
+        ExpenseShare
+      </div>
+      <p>Track personal & group expenses together</p>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="at-login"  onclick="authTab('login')">Sign In</button>
+        <button class="auth-tab"        id="at-signup" onclick="authTab('signup')">Sign Up</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div class="auth-step active" id="as-login">
+        <div class="step-title">Welcome back</div>
+        <div class="step-sub">Sign in to your account</div>
+        <div class="field"><label>Email</label><input id="l-email" type="email" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="btn-primary" onclick="doLogin()">Sign In →</button>
+        <div class="auth-err" id="l-err"></div>
+      </div>
+
+      <!-- SIGNUP STEP 1 -->
+      <div class="auth-step" id="as-signup">
+        <div class="step-title">Create account</div>
+        <div class="step-sub">Free forever. No credit card needed.</div>
+        <div class="field"><label>Your Name</label><input id="s-name" type="text" placeholder="Tariq" onkeydown="if(event.key==='Enter')doSignup()"></div>
+        <div class="field"><label>Email</label><input id="s-email" type="email" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doSignup()"></div>
+        <div class="field"><label>Password <span style="color:var(--faint);font-weight:400;text-transform:none">(min 6 chars)</span></label><input id="s-pass" type="password" placeholder="••••••" onkeydown="if(event.key==='Enter')doSignup()"></div>
+        <button class="btn-primary" onclick="doSignup()">Send Verification Code →</button>
+        <div class="auth-err" id="s-err"></div>
+      </div>
+
+      <!-- OTP STEP -->
+      <div class="auth-step" id="as-otp">
+        <div class="step-title">Check your email ✉️</div>
+        <div class="step-sub" id="otp-sub">We sent a 6-digit code to your email</div>
+        <div class="field">
+          <label>Verification Code</label>
+          <input class="otp-input" id="otp-input" type="text" maxlength="6" placeholder="000000" inputmode="numeric" onkeydown="if(event.key==='Enter')doVerify()" oninput="this.value=this.value.replace(/\D/g,'')">
+        </div>
+        <button class="btn-primary" onclick="doVerify()">Verify & Continue →</button>
+        <div class="auth-err" id="otp-err"></div>
+        <div class="auth-footer">
+          Didn't get it? <button class="auth-link" onclick="doResend()">Resend code</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ JOIN SCREEN ══════════ -->
+<div id="join-screen" style="display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px;">
+  <div class="join-card">
+    <div class="join-badge">Group Invite</div>
+    <div class="join-group-name" id="join-group-name">Loading…</div>
+    <div class="join-meta" id="join-group-meta"></div>
+    <div class="join-code-display" id="join-code-display"></div>
+    <button class="btn-primary" id="join-action-btn" onclick="joinFromLink()">Join this group →</button>
+    <div style="font-size:12px;color:var(--muted);margin-top:12px" id="join-sub">Sign in or create an account first</div>
+  </div>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<div id="app">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-brand">
+      <div class="nav-logo-icon">💰</div>
+      ExpenseShare
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="tab('dashboard')">Dashboard</button>
+      <button class="nav-tab" onclick="tab('add')">+ Add Entry</button>
+      <button class="nav-tab" onclick="tab('entries')">Entries</button>
+      <button class="nav-tab" onclick="tab('insights')">Insights</button>
+    </div>
+    <div class="nav-right">
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">🌙</button>
+      <div class="user-menu">
+        <button class="user-btn" onclick="toggleDD()">
+          <div class="user-avatar" id="nav-av">🧑</div>
+          <span id="nav-name">—</span>
+          <span style="font-size:10px;color:var(--faint)">▾</span>
+        </button>
+        <div class="dropdown" id="dropdown">
+          <div class="dd-item" onclick="openModal('m-create')">➕ &nbsp;Create group</div>
+          <div class="dd-item" onclick="openModal('m-join')">🔗 &nbsp;Join with code</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" onclick="openInviteModal()">📋 &nbsp;Invite members</div>
+          <div class="dd-item" onclick="openMembersModal()">👥 &nbsp;View members</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" style="color:var(--red)" onclick="logout()">🚪 &nbsp;Sign Out</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MOBILE TABS -->
+  <div class="mob-bar">
+    <button class="nav-tab active" onclick="tab('dashboard')">🏠 Home</button>
+    <button class="nav-tab" onclick="tab('add')">＋ Add</button>
+    <button class="nav-tab" onclick="tab('entries')">📋 Entries</button>
+    <button class="nav-tab" onclick="tab('insights')">📊 Insights</button>
+  </div>
+
+  <!-- CONTEXT BAR -->
+  <div class="ctx-bar" id="ctx-bar">
+    <span style="font-size:12px;color:var(--faint)">Loading…</span>
+  </div>
+
+  <div class="page" id="main-page">
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard" class="tab-panel active">
+      <div class="mbar">
+        <select id="d-month" onchange="loadDash()"></select>
+        <button class="btn-sm" onclick="loadDash()">↻ Refresh</button>
+        <span id="d-ts" class="ts"></span>
+      </div>
+      <p class="sl">Summary</p>
+      <div class="row c4">
+        <div class="kpi"><div class="kpi-glow" style="background:#059669"></div><div class="kpi-lbl">Total Income</div><div class="kpi-val c-green" id="ki-inc">—</div><div class="kpi-sub" id="ki-inc-s"></div></div>
+        <div class="kpi"><div class="kpi-glow" style="background:#dc2626"></div><div class="kpi-lbl">Total Expenses</div><div class="kpi-val c-red" id="ki-exp">—</div><div class="kpi-sub" id="ki-exp-s"></div></div>
+        <div class="kpi"><div class="kpi-glow" style="background:#2563eb"></div><div class="kpi-lbl">Balance</div><div class="kpi-val" id="ki-bal">—</div><div class="kpi-sub" id="ki-bal-s"></div></div>
+        <div class="kpi"><div class="kpi-glow" style="background:#7c3aed"></div><div class="kpi-lbl">Avg / Day</div><div class="kpi-val c-purple" id="ki-avg">—</div><div class="kpi-sub" id="ki-avg-s"></div></div>
+      </div>
+      <p class="sl">Pattern</p>
+      <div class="row c2">
+        <div class="card"><div class="card-title">Daily Expenses</div><div class="card-desc">Red bars indicate high-spend days (>৳1000)</div><div id="d-daily"><div class="loader"><div class="spinner"></div>Loading…</div></div></div>
+        <div class="card"><div class="card-title">By Category</div><div class="card-desc">Where money goes</div><div id="d-cat"><div class="loader"><div class="spinner"></div>Loading…</div></div></div>
+      </div>
+      <p class="sl">People</p>
+      <div class="row c2">
+        <div class="card"><div class="card-title">Per Person</div><div class="card-desc">Expense share by member</div><div id="d-person"><div class="loader"><div class="spinner"></div>Loading…</div></div></div>
+        <div class="card"><div class="card-title">Recent Entries</div><div class="card-desc">Last 8 transactions</div><div id="d-recent"><div class="loader"><div class="spinner"></div>Loading…</div></div></div>
+      </div>
+    </div>
+
+    <!-- ADD ENTRY -->
+    <div id="tab-add" class="tab-panel">
+      <div class="card" style="max-width:560px">
+        <div class="card-title">Add New Entry</div>
+        <div class="card-desc" id="add-desc">Adding a personal entry</div>
+        <div style="margin-bottom:18px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px">Type</div>
+          <div class="type-toggle">
+            <button class="type-btn expense active" id="tb-e" onclick="setType('expense')">📤 Expense</button>
+            <button class="type-btn income"         id="tb-i" onclick="setType('income')">📥 Income</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>Date</label><input class="fi" type="date" id="f-date"></div>
+          <div class="fg"><label>Amount (৳)</label><input class="fi" type="number" id="f-amt" placeholder="0" min="1" step="any"></div>
+          <div class="fg full"><label>Description</label><input class="fi" type="text" id="f-dsc" placeholder="e.g. Lunch, Rickshaw, Electricity bill…"></div>
+          <div class="fg full"><label>Category</label>
+            <select class="fs" id="f-cat">
+              <option value="transport">🚌 Transport</option>
+              <option value="food">🍽️ Food / Meals</option>
+              <option value="shopping">🛍️ Shopping</option>
+              <option value="grocery">🛒 Grocery</option>
+              <option value="health">💊 Health / Medicine</option>
+              <option value="income">💰 Salary / Income</option>
+              <option value="transfer">🏦 Bank / Transfer</option>
+              <option value="charity">❤️ Charity / Gift</option>
+              <option value="recharge">📱 Recharge / Utility</option>
+              <option value="education">📚 Education</option>
+              <option value="entertainment">🎬 Entertainment</option>
+              <option value="other">📦 Other</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:20px;display:flex;gap:12px;align-items:center">
+          <button class="btn-submit" onclick="submitEntry()">Add Entry</button>
+          <span id="f-fb" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENTRIES -->
+    <div id="tab-entries" class="tab-panel">
+      <div class="mbar">
+        <select id="e-month" onchange="loadEntries()"></select>
+        <select id="e-person" onchange="loadEntries()" style="padding:8px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;background:var(--surface);color:var(--text)">
+          <option value="all">All Members</option>
+        </select>
+        <button class="btn-sm" onclick="loadEntries()">↻ Refresh</button>
+      </div>
+      <div class="card">
+        <div id="entries-wrap"><div class="loader"><div class="spinner"></div>Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div id="tab-insights" class="tab-panel">
+      <div class="mbar">
+        <select id="i-month" onchange="loadInsights()"></select>
+        <button class="btn-sm" onclick="loadInsights()">↻ Refresh</button>
+      </div>
+      <div id="insights-wrap"><div class="loader"><div class="spinner"></div>Analysing…</div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ MODALS ══════════ -->
+
+<!-- Create Group -->
+<div class="modal-bg" id="m-create">
+  <div class="modal">
+    <h2>Create a Group</h2>
+    <p>Share the invite code or link with members after creating</p>
+    <div class="fg" style="margin-bottom:12px"><label>Group Name</label><input class="fi" id="cg-name" placeholder="e.g. Tariq & Nawshin 🏠" onkeydown="if(event.key==='Enter')createGroup()"></div>
+    <div class="fg"><label>Description (optional)</label><input class="fi" id="cg-desc" placeholder="Home monthly expenses"></div>
+    <div id="cg-err" style="font-size:12px;color:var(--red);min-height:16px;margin-top:8px"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('m-create')">Cancel</button>
+      <button class="btn-submit" onclick="createGroup()">Create Group</button>
+    </div>
+  </div>
+</div>
+
+<!-- Join Group -->
+<div class="modal-bg" id="m-join">
+  <div class="modal">
+    <h2>Join a Group</h2>
+    <p>Enter the invite code shared by the group owner</p>
+    <div class="fg">
+      <label>Invite Code</label>
+      <input class="fi" id="jg-code" placeholder="e.g. A3F9" style="font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:6px;text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')joinGroup()">
+    </div>
+    <div id="jg-err" style="font-size:12px;color:var(--red);min-height:16px;margin-top:8px"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('m-join')">Cancel</button>
+      <button class="btn-submit" onclick="joinGroup()">Join Group</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invite Modal -->
+<div class="modal-bg" id="m-invite">
+  <div class="modal">
+    <h2>Invite Members</h2>
+    <p id="inv-group-name">Share this code or link</p>
+
+    <div class="invite-display" onclick="copyCode()" title="Click to copy code">
+      <div class="invite-code-text" id="inv-code">——</div>
+      <div class="invite-hint">Click to copy invite code</div>
+    </div>
+
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px">Invite Link</div>
+    <div class="invite-link-box">
+      <span id="inv-link" style="flex:1">—</span>
+      <button class="btn-copy" onclick="copyLink()">Copy</button>
+    </div>
+
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px">Send Invite via Email</div>
+    <div class="email-invite-row">
+      <input class="fi" id="inv-email" type="email" placeholder="friend@email.com">
+      <button class="btn-submit" style="padding:11px 18px;font-size:13px" onclick="sendEmailInvite()">Send</button>
+    </div>
+    <div id="inv-err" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px"></div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('m-invite')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Members Modal -->
+<div class="modal-bg" id="m-members">
+  <div class="modal">
+    <h2>Group Members</h2>
+    <p id="mem-group-name"></p>
+    <div id="members-list"><div class="loader"><div class="spinner"></div>Loading…</div></div>
+    <div class="modal-actions"><button class="btn-cancel" onclick="closeModal('m-members')">Close</button></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════
+const CAT = {
+  transport:'🚌 Transport', food:'🍽️ Food', shopping:'🛍️ Shopping',
+  grocery:'🛒 Grocery', health:'💊 Health', income:'💰 Income',
+  transfer:'🏦 Transfer', charity:'❤️ Charity', recharge:'📱 Recharge',
+  education:'📚 Education', entertainment:'🎬 Entertainment', other:'📦 Other'
+};
+const CATC = {
+  transport:'#3b82f6', food:'#ef4444', shopping:'#f59e0b',
+  grocery:'#10b981', health:'#06b6d4', income:'#22c55e',
+  transfer:'#0ea5e9', charity:'#8b5cf6', recharge:'#f97316',
+  education:'#6366f1', entertainment:'#ec4899', other:'#94a3b8'
+};
+const PERSON_COLORS = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#ec4899'];
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let TOKEN  = localStorage.getItem('es_tok') || null;
+let ME     = JSON.parse(localStorage.getItem('es_me')  || 'null');
+let GROUPS = [];
+let CTX    = null;   // { type:'personal'|'group', group?:obj }
+let ETYPE  = 'expense';
+let DC     = {};
+let PENDING_JOIN_CODE = null;
+
+// ═══════════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════════
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const icon = dark ? '☀️' : '🌙';
+  const lbl  = dark ? 'Light' : 'Dark';
+  const tb   = document.getElementById('theme-btn');
+  const fi   = document.getElementById('float-icon');
+  const fl   = document.getElementById('float-lbl');
+  if (tb) tb.textContent  = icon;
+  if (fi) fi.textContent  = icon;
+  if (fl) fl.textContent  = lbl;
+  Chart.defaults.color = dark ? '#6b7a99' : '#6b7280';
+}
+function toggleTheme() {
+  const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+  localStorage.setItem('es_dark', dark ? '1' : '0');
+  applyTheme(dark);
+}
+applyTheme(localStorage.getItem('es_dark') !== '0'); // default dark
+
+// ═══════════════════════════════════════════════
+// API
+// ═══════════════════════════════════════════════
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
+  try {
+    const res = await fetch(path, { ...opts, headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    if (res.status === 401) { logout(); return null; }
+    return await res.json();
+  } catch(e) { return null; }
+}
+
+// ═══════════════════════════════════════════════
+// AUTH SCREEN
+// ═══════════════════════════════════════════════
+let otpEmail = '';
+
+function authTab(t) {
+  ['login','signup'].forEach(x => {
+    document.getElementById(`at-${x}`).classList.toggle('active', x===t);
+    document.getElementById(`as-${x}`).classList.toggle('active', x===t);
+  });
+}
+
+function showStep(id) {
+  document.querySelectorAll('.auth-step').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showAuthErr(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  if (!email || !pass) { showAuthErr('l-err','Fill in all fields'); return; }
+  const r = await api('/api/auth/login', { method:'POST', body:{ email, password:pass } });
+  if (!r) return;
+  if (r.error) {
+    if (r.needsVerify) { otpEmail = r.email; authTab('signup'); showStep('as-otp'); document.getElementById('otp-sub').textContent = `Code sent to ${r.email}`; return; }
+    showAuthErr('l-err', r.error); return;
+  }
+  saveSession(r);
+  startApp();
+}
+
+async function doSignup() {
+  const name  = document.getElementById('s-name').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  const pass  = document.getElementById('s-pass').value;
+  if (!name||!email||!pass) { showAuthErr('s-err','Fill in all fields'); return; }
+  if (pass.length < 6)      { showAuthErr('s-err','Password must be 6+ chars'); return; }
+  const r = await api('/api/auth/signup', { method:'POST', body:{ name, email, password:pass } });
+  if (!r) return;
+  if (r.error) { showAuthErr('s-err', r.error); return; }
+  otpEmail = r.email;
+  document.getElementById('otp-sub').textContent = `We sent a 6-digit code to ${r.email}`;
+  showStep('as-otp');
+  setTimeout(() => document.getElementById('otp-input').focus(), 100);
+}
+
+async function doVerify() {
+  const otp = document.getElementById('otp-input').value.trim();
+  if (!otp || otp.length < 6) { showAuthErr('otp-err','Enter the 6-digit code'); return; }
+  const r = await api('/api/auth/verify', { method:'POST', body:{ email: otpEmail, otp } });
+  if (!r) return;
+  if (r.error) { showAuthErr('otp-err', r.error); return; }
+  saveSession(r);
+  toast('Email verified! Welcome 🎉', 'ok');
+  startApp();
+}
+
+async function doResend() {
+  const r = await api('/api/auth/resend', { method:'POST', body:{ email: otpEmail } });
+  if (r && !r.error) toast('New code sent!', 'info');
+  else toast('Could not resend — check your email', 'fail');
+}
+
+// ═══════════════════════════════════════════════
+// SESSION
+// ═══════════════════════════════════════════════
+function saveSession(data) {
+  TOKEN = data.token; ME = data.user;
+  localStorage.setItem('es_tok', TOKEN);
+  localStorage.setItem('es_me',  JSON.stringify(ME));
+}
+
+function logout() {
+  TOKEN = null; ME = null; GROUPS = []; CTX = null;
+  localStorage.removeItem('es_tok');
+  localStorage.removeItem('es_me');
+  hide('app'); hide('join-screen');
+  show('auth-screen');
+  showStep('as-login');
+  authTab('login');
+}
+
+// ═══════════════════════════════════════════════
+// APP START
+// ═══════════════════════════════════════════════
+async function startApp() {
+  hide('auth-screen'); hide('join-screen');
+  show('app');
+  document.getElementById('nav-name').textContent = ME?.name || 'User';
+  document.getElementById('nav-av').textContent   = ME?.avatar || '🧑';
+  document.getElementById('f-date').value = todayStr();
+
+  // Check if there's a pending join from invite link
+  if (PENDING_JOIN_CODE) {
+    const code = PENDING_JOIN_CODE; PENDING_JOIN_CODE = null;
+    await loadGroups();
+    await joinByCode(code);
+  } else {
+    await loadGroups();
+  }
+}
+
+// ═══════════════════════════════════════════════
+// GROUPS & CONTEXT
+// ═══════════════════════════════════════════════
+async function loadGroups() {
+  GROUPS = await api('/api/groups') || [];
+  renderCtxBar();
+  // Restore last context
+  const saved = localStorage.getItem('es_ctx');
+  if (saved) {
+    try {
+      const c = JSON.parse(saved);
+      if (c.type === 'personal') { setCtx({ type:'personal' }); return; }
+      if (c.type === 'group') {
+        const g = GROUPS.find(x => x.id === c.id);
+        if (g) { setCtx({ type:'group', group:g }); return; }
+      }
+    } catch {}
+  }
+  setCtx({ type:'personal' });
+}
+
+function renderCtxBar() {
+  const bar = document.getElementById('ctx-bar');
+  const personal = CTX?.type==='personal';
+  let html = `<button class="ctx-chip ${personal?'active':''}" onclick="setCtx({type:'personal'})">
+    <div class="dot"></div> 🧍 Personal
+  </button>`;
+  for (const g of GROUPS) {
+    const active = CTX?.type==='group' && CTX.group?.id===g.id;
+    html += `<button class="ctx-chip ${active?'active':''}" onclick="setCtxGroup(${g.id})">
+      <div class="dot"></div> 👥 ${esc(g.name)}
+    </button>`;
+  }
+  html += `<button class="ctx-chip ctx-chip-add" onclick="openModal('m-create')">＋ New group</button>
+           <button class="ctx-chip ctx-chip-add" onclick="openModal('m-join')">🔗 Join group</button>`;
+  bar.innerHTML = html;
+}
+
+function setCtx(ctx) {
+  CTX = ctx;
+  localStorage.setItem('es_ctx', JSON.stringify(ctx.type === 'group' ? { type:'group', id: ctx.group.id } : { type:'personal' }));
+  renderCtxBar();
+  const desc = ctx.type === 'personal'
+    ? `Adding your personal entry as <strong>${ME?.name}</strong>`
+    : `Adding to <strong>${esc(ctx.group.name)}</strong> as <strong>${ME?.name}</strong>`;
+  document.getElementById('add-desc').innerHTML = desc;
+  loadMonthSelectors().then(() => { loadDash(); loadEntries(); loadInsights(); });
+  updatePersonFilter();
+}
+
+function setCtxGroup(id) {
+  const g = GROUPS.find(x => x.id === id);
+  if (g) setCtx({ type:'group', group:g });
+}
+
+async function updatePersonFilter() {
+  const sel = document.getElementById('e-person');
+  sel.innerHTML = '<option value="all">All Members</option>';
+  if (CTX?.type === 'group') {
+    const members = await api(`/api/groups/${CTX.group.id}/members`);
+    (members||[]).forEach(m => { const o=document.createElement('option'); o.value=m.id; o.textContent=m.name; sel.appendChild(o); });
+  }
+}
+
+// ═══════════════════════════════════════════════
+// JOIN FROM INVITE LINK
+// ═══════════════════════════════════════════════
+async function checkInviteLink() {
+  const m = location.pathname.match(/^\/join\/([A-Z0-9]{8})/i);
+  if (!m) return false;
+  const code = m[1].toUpperCase();
+
+  // fetch group preview (no auth needed)
+  const g = await api(`/api/groups/preview/${code}`);
+  if (!g || g.error) { location.href = '/'; return true; }
+
+  hide('auth-screen'); hide('app');
+  document.getElementById('join-screen').style.display = 'flex';
+  document.getElementById('join-group-name').textContent = g.name;
+  document.getElementById('join-group-meta').textContent = `by ${g.owner_name} · ${g.member_count} members`;
+  document.getElementById('join-code-display').textContent = code;
+
+  const btn = document.getElementById('join-action-btn');
+  const sub = document.getElementById('join-sub');
+
+  if (TOKEN && ME) {
+    btn.textContent = `Join "${g.name}" →`;
+    sub.textContent = `Joining as ${ME.name}`;
+    btn.onclick = () => joinByCode(code);
+  } else {
+    btn.textContent = 'Sign in to join →';
+    sub.textContent = 'Create an account or sign in first';
+    btn.onclick = () => { PENDING_JOIN_CODE = code; hide('join-screen'); show('auth-screen'); };
+  }
+  return true;
+}
+
+async function joinFromLink() {} // handled inline above
+
+async function joinByCode(code) {
+  const r = await api('/api/groups/join', { method:'POST', body:{ invite_code: code } });
+  if (!r) return;
+  if (r.error && r.error !== 'Already a member') { toast(r.error, 'fail'); return; }
+  toast(`Joined ${r.name || 'group'}! 🎉`, 'ok');
+  await loadGroups();
+  const g = GROUPS.find(x => x.invite_code === code) || GROUPS[0];
+  if (g) setCtx({ type:'group', group:g });
+}
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function tab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab, .mob-bar .nav-tab').forEach(t => t.classList.remove('active'));
+  const panel = document.getElementById(`tab-${name}`);
+  if (panel) panel.classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    const txt = t.textContent.toLowerCase();
+    if ((name==='dashboard' && (txt.includes('home')||txt.includes('dash'))) ||
+        (name==='add'       && txt.includes('add')) ||
+        (name==='entries'   && txt.includes('entr')) ||
+        (name==='insights'  && txt.includes('insight')))
+      t.classList.add('active');
+  });
+  if (!CTX) return;
+  if (name==='dashboard') loadDash();
+  if (name==='entries')   loadEntries();
+  if (name==='insights')  loadInsights();
+}
+
+// ═══════════════════════════════════════════════
+// MONTH SELECTORS
+// ═══════════════════════════════════════════════
+async function loadMonthSelectors() {
+  let months = [];
+  if (CTX?.type === 'personal')
+    months = await api('/api/entries/personal/months') || [];
+  else if (CTX?.type === 'group')
+    months = await api(`/api/groups/${CTX.group.id}/months`) || [];
+
+  const now = new Date();
+  const cur = { year: now.getFullYear(), month: String(now.getMonth()+1).padStart(2,'0') };
+  if (!months.find(m => String(m.year)===String(cur.year) && m.month===cur.month)) months = [cur, ...months];
+
+  const html = months.map(m => {
+    const lbl = new Date(m.year, parseInt(m.month)-1).toLocaleString('default',{month:'long',year:'numeric'});
+    const val = `${m.year}-${m.month}`;
+    const sel = String(m.year)===String(cur.year) && m.month===cur.month ? 'selected':'';
+    return `<option value="${val}" ${sel}>${lbl}</option>`;
+  }).join('');
+  ['d-month','e-month','i-month'].forEach(id => { const el=document.getElementById(id); if(el) el.innerHTML=html; });
+}
+
+function getMonth(sid) {
+  const v = document.getElementById(sid)?.value || `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}`;
+  const [y,m] = v.split('-');
+  return { year:y, month:m };
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+async function loadDash() {
+  if (!CTX) return;
+  const { year, month } = getMonth('d-month');
+  const insUrl = CTX.type==='personal'
+    ? `/api/entries/personal/insights?year=${year}&month=${month}`
+    : `/api/groups/${CTX.group.id}/insights?year=${year}&month=${month}`;
+  const entUrl = CTX.type==='personal'
+    ? `/api/entries/personal?year=${year}&month=${month}`
+    : `/api/groups/${CTX.group.id}/entries?year=${year}&month=${month}`;
+
+  const [ins, ents] = await Promise.all([api(insUrl), api(entUrl)]);
+  if (!ins) return;
+
+  const { income, expenses, balance, activeDays, avgDaily } = ins.summary;
+  setT('ki-inc', fmt(income)); setT('ki-inc-s','');
+  setT('ki-exp', fmt(expenses)); setT('ki-exp-s', `${activeDays} days with spend`);
+  setT('ki-avg', fmt(avgDaily)); setT('ki-avg-s', `across ${activeDays} days`);
+  const bEl = document.getElementById('ki-bal');
+  bEl.textContent = fmt(balance);
+  bEl.className   = 'kpi-val ' + (balance>=0?'c-green':'c-red');
+  setT('ki-bal-s', balance>=0?'Net positive':'Net negative');
+  setT('d-ts', `Updated ${new Date().toLocaleTimeString()}`);
+
+  renderDaily(ins.byDay);
+  renderCat(ins.byCategory);
+  renderPersonSplit(ins.byPerson, expenses);
+  renderRecent(ents ? ents.slice(0,8) : []);
+}
+
+function renderDaily(byDay) {
+  const wrap = document.getElementById('d-daily');
+  if (!Object.keys(byDay).length) { wrap.innerHTML=emptyHTML('📅','No expense entries yet'); return; }
+  wrap.innerHTML = '<canvas id="c-daily" height="180"></canvas>';
+  const labels = Object.keys(byDay).sort();
+  const vals   = labels.map(d => byDay[d]);
+  if (DC.daily) DC.daily.destroy();
+  const dark = document.documentElement.getAttribute('data-theme')==='dark';
+  DC.daily = new Chart(document.getElementById('c-daily'), {
+    type:'bar',
+    data:{
+      labels: labels.map(d=>d.slice(5)),
+      datasets:[{
+        data: vals,
+        backgroundColor: vals.map(v => v>1000 ? '#ef4444' : v>500 ? '#f59e0b' : dark ? '#3b82f6' : '#93c5fd'),
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options:{
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ৳${ctx.raw.toLocaleString()}`}} },
+      scales:{
+        x:{ grid:{display:false}, border:{display:false}, ticks:{color: dark?'#6b7a99':'#6b7280'} },
+        y:{ grid:{color: dark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.05)'}, border:{display:false}, ticks:{callback:v=>'৳'+v, color: dark?'#6b7a99':'#6b7280'} }
+      }
+    }
+  });
+}
+
+function renderCat(byCat) {
+  const wrap = document.getElementById('d-cat');
+  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  if (!cats.length) { wrap.innerHTML=emptyHTML('📊','No expenses yet'); return; }
+  wrap.innerHTML = '<canvas id="c-cat" height="180"></canvas>';
+  if (DC.cat) DC.cat.destroy();
+  const dark = document.documentElement.getAttribute('data-theme')==='dark';
+  DC.cat = new Chart(document.getElementById('c-cat'), {
+    type:'doughnut',
+    data:{
+      labels: cats.map(c=>CAT[c[0]]||c[0]),
+      datasets:[{ data:cats.map(c=>c[1]), backgroundColor:cats.map(c=>CATC[c[0]]||'#94a3b8'), borderColor: dark?'#121827':'#fff', borderWidth:3, hoverOffset:6 }]
+    },
+    options:{
+      cutout:'63%',
+      plugins:{
+        legend:{ position:'right', labels:{ boxWidth:8, padding:12, font:{size:11}, color: dark?'#a8b2cc':'#374151' } },
+        tooltip:{ callbacks:{ label:ctx=>` ৳${ctx.raw.toLocaleString()}` } }
+      }
+    }
+  });
+}
+
+function renderPersonSplit(byPerson, total) {
+  const wrap = document.getElementById('d-person');
+  const people = Object.entries(byPerson);
+  if (!people.length) { wrap.innerHTML=emptyHTML('👥','No entries'); return; }
+  wrap.innerHTML = people.map(([name, d], i) => {
+    const pct = total>0 ? Math.round((d.expenses/total)*100) : 0;
+    const col = PERSON_COLORS[i % PERSON_COLORS.length];
+    return `<div style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px">
+        <span style="font-size:13px;font-weight:700;color:${col}">${esc(name)}</span>
+        <span style="font-size:15px;font-weight:800;color:var(--text);font-family:var(--mono)">৳${d.expenses.toLocaleString('en',{maximumFractionDigits:0})}</span>
+      </div>
+      <div style="height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-bottom:5px">
+        <div style="height:100%;width:${pct}%;background:${col};border-radius:4px;transition:width 1.2s cubic-bezier(.25,.46,.45,.94)"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--faint)">
+        <span>${pct}% of total</span><span>${d.count} entries</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRecent(entries) {
+  const wrap = document.getElementById('d-recent');
+  if (!entries.length) { wrap.innerHTML=emptyHTML('🗒️','No entries yet this month'); return; }
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Description</th><th>By</th><th style="text-align:right">Amount</th></tr></thead>
+    <tbody>${entries.map(e=>`
+      <tr>
+        <td style="color:var(--faint);font-size:12px">${e.date.slice(5)}</td>
+        <td>${esc(e.description)}</td>
+        <td style="font-size:12px;color:var(--muted)">${esc(e.user_name||ME?.name)}</td>
+        <td class="${e.type==='income'?'amt-i':'amt-e'}" style="text-align:right">${e.type==='income'?'+':'-'}৳${e.amount.toLocaleString()}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ═══════════════════════════════════════════════
+// ADD ENTRY
+// ═══════════════════════════════════════════════
+function setType(t) {
+  ETYPE = t;
+  document.getElementById('tb-e').classList.toggle('active', t==='expense');
+  document.getElementById('tb-i').classList.toggle('active', t==='income');
+}
+
+async function submitEntry() {
+  if (!CTX) { toast('Select personal or a group first','fail'); return; }
+  const fb   = document.getElementById('f-fb');
+  const date = document.getElementById('f-date').value;
+  const amt  = document.getElementById('f-amt').value;
+  const dsc  = document.getElementById('f-dsc').value.trim();
+  const cat  = document.getElementById('f-cat').value;
+  if (!date||!amt||!dsc) { fb.textContent='Fill all fields'; fb.style.color='var(--red)'; return; }
+  fb.textContent='Saving…'; fb.style.color='var(--muted)';
+  const url = CTX.type==='personal' ? '/api/entries/personal' : `/api/groups/${CTX.group.id}/entries`;
+  const r   = await api(url, { method:'POST', body:{ date, amount:parseFloat(amt), description:dsc, category:cat, type:ETYPE } });
+  if (!r) return;
+  if (r.error) { fb.textContent=r.error; fb.style.color='var(--red)'; return; }
+  fb.textContent='';
+  document.getElementById('f-amt').value='';
+  document.getElementById('f-dsc').value='';
+  toast('Entry saved ✓','ok');
+  await loadMonthSelectors();
+}
+
+// ═══════════════════════════════════════════════
+// ENTRIES
+// ═══════════════════════════════════════════════
+async function loadEntries() {
+  if (!CTX) return;
+  const { year, month } = getMonth('e-month');
+  const pf = document.getElementById('e-person')?.value || 'all';
+  const url = CTX.type==='personal'
+    ? `/api/entries/personal?year=${year}&month=${month}`
+    : `/api/groups/${CTX.group.id}/entries?year=${year}&month=${month}`;
+  let ents = await api(url);
+  if (!ents) return;
+  if (pf !== 'all') ents = ents.filter(e => e.user_id == pf);
+
+  const wrap = document.getElementById('entries-wrap');
+  if (!ents.length) { wrap.innerHTML=emptyHTML('🗒️','No entries found'); return; }
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>By</th><th>Type</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+    <tbody>${ents.map(e=>`
+      <tr id="row-${e.id}">
+        <td style="color:var(--faint);font-size:12px;font-family:var(--mono)">${e.date}</td>
+        <td style="font-weight:500">${esc(e.description)}</td>
+        <td style="font-size:12px;color:var(--muted)">${CAT[e.category]||e.category}</td>
+        <td style="font-size:12px;color:var(--muted)">${esc(e.user_avatar||'')} ${esc(e.user_name||ME?.name)}</td>
+        <td><span class="badge ${e.type==='income'?'b-green':'b-red'}">${cap(e.type)}</span></td>
+        <td class="${e.type==='income'?'amt-i':'amt-e'}" style="text-align:right">${e.type==='income'?'+':'-'}৳${e.amount.toLocaleString()}</td>
+        <td>${e.user_id===ME?.id?`<button class="btn-del" onclick="delEntry(${e.id})">✕</button>`:''}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function delEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  const url = CTX.type==='personal' ? `/api/entries/personal/${id}` : `/api/groups/${CTX.group.id}/entries/${id}`;
+  const r   = await api(url, { method:'DELETE' });
+  if (r?.success) { document.getElementById(`row-${id}`)?.remove(); toast('Deleted','ok'); }
+  else toast(r?.error||'Error','fail');
+}
+
+// ═══════════════════════════════════════════════
+// INSIGHTS
+// ═══════════════════════════════════════════════
+async function loadInsights() {
+  if (!CTX) return;
+  const { year, month } = getMonth('i-month');
+  const wrap = document.getElementById('insights-wrap');
+  wrap.innerHTML = '<div class="loader"><div class="spinner"></div>Analysing…</div>';
+
+  const insUrl  = CTX.type==='personal' ? `/api/entries/personal/insights?year=${year}&month=${month}` : `/api/groups/${CTX.group.id}/insights?year=${year}&month=${month}`;
+  const entsUrl = CTX.type==='personal' ? `/api/entries/personal?year=${year}&month=${month}` : `/api/groups/${CTX.group.id}/entries?year=${year}&month=${month}`;
+
+  const [ins, ents] = await Promise.all([api(insUrl), api(entsUrl)]);
+  if (!ins || !ents) return;
+
+  const anl = analyse(ins, ents);
+  wrap.innerHTML = buildInsightsHTML(ins, ents, anl);
+  setTimeout(() => drawInsCharts(ins, ents), 60);
+}
+
+function analyse(ins, ents) {
+  const exp   = ents.filter(e=>e.type==='expense');
+  const DISC  = new Set(['food','shopping','entertainment','other','charity']);
+  const impAmt= exp.filter(e=>DISC.has(e.category)).reduce((s,e)=>s+e.amount,0);
+  const people= {};
+  for (const e of exp) {
+    const n = e.user_name || ME?.name || 'Me';
+    if (!people[n]) people[n]={ total:0, days:new Set(), cats:{}, impulse:0 };
+    people[n].total += e.amount;
+    people[n].days.add(e.date);
+    people[n].cats[e.category] = (people[n].cats[e.category]||0)+e.amount;
+    if (DISC.has(e.category)) people[n].impulse += e.amount;
+  }
+  const catCnt={};
+  for (const e of exp) catCnt[e.category]=(catCnt[e.category]||0)+1;
+  const repeat = Object.entries(catCnt).filter(([,c])=>c>=3).sort((a,b)=>b[1]-a[1]);
+  const top5   = [...exp].sort((a,b)=>b.amount-a.amount).slice(0,5);
+  const sorted = Object.entries(people).sort((a,b)=>b[1].total-a[1].total);
+  const tPct   = ins.summary.expenses>0 ? Math.round((ins.byCategory.transport||0)/ins.summary.expenses*100) : 0;
+  return { impAmt, people, repeat, top5, biggest:sorted[0], tPct };
+}
+
+function buildInsightsHTML(ins, ents, a) {
+  const { summary } = ins;
+  const { impAmt, people, repeat, top5, biggest, tPct } = a;
+  const impPct = summary.expenses>0 ? Math.round(impAmt/summary.expenses*100) : 0;
+  const names  = Object.keys(people);
+  const colCls = ['c-blue','c-purple','c-green','c-amber'];
+
+  const personKpis = names.map((n,i) => {
+    const p   = people[n];
+    const pct = summary.expenses>0 ? Math.round(p.total/summary.expenses*100) : 0;
+    const topC= Object.entries(p.cats).sort((a,b)=>b[1]-a[1])[0];
+    const imp = p.total>0 ? Math.round(p.impulse/p.total*100) : 0;
+    return `<div class="kpi">
+      <div class="kpi-glow" style="background:${PERSON_COLORS[i%PERSON_COLORS.length]}"></div>
+      <div class="kpi-lbl">${esc(n)}</div>
+      <div class="kpi-val ${colCls[i%colCls.length]}">৳${p.total.toLocaleString('en',{maximumFractionDigits:0})}</div>
+      <div class="kpi-sub">${p.days.size} active days</div>
+      <div class="kpi-pill p-gray">${pct}% of total</div>
+      <div style="font-size:11px;color:var(--faint);margin-top:6px">Top: ${CAT[topC?.[0]]||'—'} · ${imp}% discretionary</div>
+    </div>`;
+  }).join('');
+
+  let verdicts = '';
+  if (tPct>35) verdicts+=`<div class="verdict v-amber"><div class="v-ico">🚌</div><div><div class="v-title">Transport is ${tPct}% of expenses</div>Consider metro or carpooling to bring this below 30%.</div></div>`;
+  if (impPct>35) verdicts+=`<div class="verdict v-red"><div class="v-ico">⚠️</div><div><div class="v-title">High Discretionary Spending — ${impPct}%</div>Over a third went to avoidable items. Target: under 25%.</div></div>`;
+  else verdicts+=`<div class="verdict v-green"><div class="v-ico">✅</div><div><div class="v-title">Spending is Well-Disciplined</div>Only ${impPct}% went to discretionary items — healthy financial habit.</div></div>`;
+  if (repeat.length) verdicts+=`<div class="verdict v-blue"><div class="v-ico">🔁</div><div><div class="v-title">Repeat Habits</div>${repeat.map(([c,n])=>`<strong>${CAT[c]||c}</strong>: ${n} transactions`).join(' · ')}.<br><span style="font-size:12px;color:var(--muted)">Small frequent spends often become the biggest total.</span></div></div>`;
+  if (biggest) verdicts+=`<div class="verdict v-purple"><div class="v-ico">👑</div><div><div class="v-title">${esc(biggest[0])} Spent the Most</div>৳${biggest[1].total.toLocaleString('en',{maximumFractionDigits:0})} across ${biggest[1].days.size} days. ${Math.round(biggest[1].impulse/biggest[1].total*100)}% was discretionary.</div></div>`;
+
+  const colCount = names.length<=1?'c2':names.length<=2?'c2':names.length===3?'c3':'c4';
+
+  return `
+  <p class="sl">Who Spent More</p>
+  <div class="row ${colCount}">
+    ${personKpis}
+    <div class="kpi"><div class="kpi-glow" style="background:#ef4444"></div><div class="kpi-lbl">Discretionary</div><div class="kpi-val c-red">৳${impAmt.toLocaleString('en',{maximumFractionDigits:0})}</div><div class="kpi-sub">Food, shopping, misc</div><div class="kpi-pill ${impPct>35?'p-red':impPct>20?'p-amber':'p-green'}">${impPct}% of expenses</div></div>
+  </div>
+  <div class="row c2">
+    <div class="card"><div class="card-title">Member vs Category</div><div class="card-desc">Who spent what across each category</div><canvas id="ic-person" height="220"></canvas></div>
+    <div class="card"><div class="card-title">Necessary vs Discretionary</div><div class="card-desc">How much was avoidable?</div><canvas id="ic-disc" height="220"></canvas></div>
+  </div>
+  <p class="sl">Behavioral Verdicts</p>
+  <div class="row c2">
+    <div>${verdicts}</div>
+    <div class="card"><div class="card-title">Top 5 Transactions</div><div class="card-desc">Biggest individual spends this month</div>
+      <table><thead><tr><th>#</th><th>Description</th><th>By</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>${top5.map((e,i)=>`<tr><td style="color:var(--faint);font-size:12px">${i+1}</td><td><strong>${esc(e.description)}</strong><br><span style="font-size:11px;color:var(--muted)">${e.date} · ${CAT[e.category]||e.category}</span></td><td style="font-size:12px;color:var(--muted)">${esc(e.user_name||ME?.name)}</td><td class="amt-e" style="text-align:right">৳${e.amount.toLocaleString()}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function drawInsCharts(ins, ents) {
+  const dark = document.documentElement.getAttribute('data-theme')==='dark';
+  const gc   = dark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.05)';
+  const tc   = dark?'#6b7a99':'#6b7280';
+  const bc   = dark?'#121827':'#fff';
+  const exp  = ents.filter(e=>e.type==='expense');
+  const names= [...new Set(exp.map(e=>e.user_name||ME?.name))];
+  const allC = [...new Set(exp.map(e=>e.category))];
+
+  const pc = document.getElementById('ic-person');
+  if (pc) new Chart(pc, {
+    type:'bar',
+    data:{
+      labels: allC.map(c=>CAT[c]||c),
+      datasets: names.map((n,i) => ({
+        label: n,
+        data: allC.map(c => exp.filter(e=>(e.user_name||ME?.name)===n&&e.category===c).reduce((s,e)=>s+e.amount,0)),
+        backgroundColor: PERSON_COLORS[i%PERSON_COLORS.length]+'cc',
+        borderRadius:5, borderSkipped:false
+      }))
+    },
+    options:{
+      plugins:{ legend:{position:'bottom',labels:{boxWidth:10,color:tc}}, tooltip:{callbacks:{label:ctx=>` ৳${ctx.raw.toLocaleString()}`}} },
+      scales:{ x:{grid:{display:false},border:{display:false},ticks:{color:tc}}, y:{grid:{color:gc},border:{display:false},ticks:{callback:v=>'৳'+v,color:tc}} }
+    }
+  });
+
+  const DISC  = new Set(['food','shopping','entertainment','other','charity']);
+  const impAmt= exp.filter(e=>DISC.has(e.category)).reduce((s,e)=>s+e.amount,0);
+  const necAmt= exp.filter(e=>!DISC.has(e.category)).reduce((s,e)=>s+e.amount,0);
+  const ic = document.getElementById('ic-disc');
+  if (ic) new Chart(ic, {
+    type:'doughnut',
+    data:{
+      labels:['Necessary','Discretionary'],
+      datasets:[{ data:[necAmt,impAmt], backgroundColor:['#10b981','#ef4444'], borderColor:bc, borderWidth:4, hoverOffset:7 }]
+    },
+    options:{
+      cutout:'64%',
+      plugins:{ legend:{position:'bottom',labels:{boxWidth:10,color:tc,padding:16}}, tooltip:{callbacks:{label:ctx=>` ৳${ctx.raw.toLocaleString()}`}} }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// GROUP MODALS
+// ═══════════════════════════════════════════════
+async function createGroup() {
+  const name = document.getElementById('cg-name').value.trim();
+  const desc = document.getElementById('cg-desc').value.trim();
+  const err  = document.getElementById('cg-err');
+  if (!name) { err.textContent='Group name required'; return; }
+  const r = await api('/api/groups', { method:'POST', body:{ name, description:desc } });
+  if (!r||r.error) { err.textContent=r?.error||'Error'; return; }
+  closeModal('m-create');
+  toast(`Group "${name}" created!`,'ok');
+  await loadGroups();
+  const g = GROUPS.find(x=>x.id===r.id)||r;
+  if (g) setCtx({ type:'group', group:g });
+  document.getElementById('cg-name').value='';
+  document.getElementById('cg-desc').value='';
+}
+
+async function joinGroup() {
+  const code = document.getElementById('jg-code').value.trim().toUpperCase();
+  const err  = document.getElementById('jg-err');
+  if (!code) { err.textContent='Enter invite code'; return; }
+  await joinByCode(code);
+  closeModal('m-join');
+  document.getElementById('jg-code').value='';
+}
+
+function openInviteModal() {
+  closeDD();
+  if (!CTX || CTX.type !== 'group') { toast('Select a group first','fail'); return; }
+  const g = CTX.group;
+  document.getElementById('inv-group-name').textContent = g.name;
+  document.getElementById('inv-code').textContent = g.invite_code;
+  const link = `${location.origin}/join/${g.invite_code}`;
+  document.getElementById('inv-link').textContent = link;
+  document.getElementById('inv-err').textContent='';
+  document.getElementById('inv-email').value='';
+  openModal('m-invite');
+}
+
+function copyCode() {
+  navigator.clipboard?.writeText(CTX?.group?.invite_code||'');
+  toast('Invite code copied!','info');
+}
+function copyLink() {
+  const link = `${location.origin}/join/${CTX?.group?.invite_code}`;
+  navigator.clipboard?.writeText(link);
+  toast('Link copied!','info');
+}
+
+async function sendEmailInvite() {
+  const email = document.getElementById('inv-email').value.trim();
+  const err   = document.getElementById('inv-err');
+  if (!email) { err.textContent='Enter email address'; err.style.color='var(--red)'; return; }
+  err.textContent='Sending…'; err.style.color='var(--muted)';
+  const r = await api(`/api/groups/${CTX.group.id}/invite-email`, { method:'POST', body:{ email } });
+  if (r?.error) { err.textContent=r.error; err.style.color='var(--red)'; return; }
+  err.textContent='Invite sent! ✓'; err.style.color='var(--green)';
+  document.getElementById('inv-email').value='';
+  toast(`Invite sent to ${email}`,'ok');
+}
+
+async function openMembersModal() {
+  closeDD();
+  if (!CTX||CTX.type!=='group') { toast('Select a group first','fail'); return; }
+  document.getElementById('mem-group-name').textContent = CTX.group.name;
+  document.getElementById('members-list').innerHTML='<div class="loader"><div class="spinner"></div>Loading…</div>';
+  openModal('m-members');
+  const mems = await api(`/api/groups/${CTX.group.id}/members`);
+  if (!mems) return;
+  document.getElementById('members-list').innerHTML = mems.map(m=>`
+    <div class="member-row">
+      <div class="m-av">${m.avatar||'🧑'}</div>
+      <div><div class="m-name">${esc(m.name)}</div><div class="m-role">${m.role} · joined ${m.joined_at?.slice(0,10)}</div></div>
+      ${m.role==='owner'?'<span class="badge b-amber" style="margin-left:auto">Owner</span>':''}
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-bg').forEach(mb => mb.addEventListener('click', e => { if(e.target===mb) mb.classList.remove('open'); }));
+
+function toggleDD() { document.getElementById('dropdown').classList.toggle('open'); }
+function closeDD()  { document.getElementById('dropdown').classList.remove('open'); }
+document.addEventListener('click', e => { if (!e.target.closest('.user-menu')) closeDD(); });
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function fmt(n)    { return '৳'+(n||0).toLocaleString('en',{maximumFractionDigits:0}); }
+function cap(s)    { return s?s.charAt(0).toUpperCase()+s.slice(1):''; }
+function esc(s)    { return s?String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;'):''; }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function setT(id,v){ const el=document.getElementById(id); if(el) el.textContent=v; }
+function show(id)  { const el=document.getElementById(id); if(el) el.style.display=''; }
+function hide(id)  { const el=document.getElementById(id); if(el) el.style.display='none'; }
+function emptyHTML(icon, msg) { return `<div class="empty"><div class="ei">${icon}</div><p>${msg}</p></div>`; }
+
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════════════════
+// CHART DEFAULTS
+// ═══════════════════════════════════════════════
+Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+Chart.defaults.font.size   = 12;
+Chart.defaults.color       = '#6b7a99';
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+(async function init() {
+  const isInvite = await checkInviteLink();
+  if (!isInvite) {
+    if (TOKEN && ME) startApp();
+    else { show('auth-screen'); hide('app'); hide('join-screen'); }
+  }
+})();
+</script>
+</body>
+</html>
